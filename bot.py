@@ -258,7 +258,7 @@ async def enemy_profile(interaction: discord.Interaction, ign: str):
     )
     embed.add_field(name="Guild", value=profile["guild"] or "Unknown", inline=False)
     embed.add_field(name="Previous / known IGNs", value=" → ".join(names) or "None", inline=False)
-    await interaction.response.send_message(embed=embed, ephemeral=True)
+    await interaction.response.send_message(embed=embed, ephemeral=False)
 
 
 @enemy_group.command(name="list", description="List all recorded enemies")
@@ -281,7 +281,7 @@ async def enemy_list(interaction: discord.Interaction):
         f"**{row['current_ign']}** — {row['guild'] or 'Unknown guild'}"
         for row in rows
     ]
-    await interaction.response.send_message("\n".join(lines), ephemeral=True)
+    await interaction.response.send_message("\n".join(lines), ephemeral=False)
 
 
 class EnemyTrackerBot(commands.Bot):

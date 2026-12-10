@@ -286,15 +286,38 @@ async def enemy_profile(interaction: discord.Interaction, ign: str):
 async def enemy_list(interaction: discord.Interaction):
     with db_connect() as db:
         rows = db.execute("""
-            SELECT current_ign, guild FROM enemies ORDER BY current_ign LIMIT 50
+            SELECT
+                e.id,
+                e.current_ign,
+                e.guild,
+                (
+                    SELECT h.ign
+                    FROM ign_history h
+                    WHERE h.enemy_id = e.id
+                    ORDER BY h.id ASC
+                    LIMIT 1
+                ) AS oldest_ign
+            FROM enemies e
+            ORDER BY COALESCE(oldest_ign, e.current_ign) COLLATE NOCASE
+            LIMIT 50
         """).fetchall()
+
     if not rows:
         return await interaction.response.send_message(
             "No enemy records yet. Use `/enemy add` to add the first one.",
             ephemeral=False
         )
-    lines = [f"**{r['current_ign']}** — {r['guild'] or 'Unknown guild'}" for r in rows]
-    await interaction.response.send_message("\n".join(lines), ephemeral=False)
+
+    lines = []
+    for row in rows:
+        first_ign = row["oldest_ign"] or row["current_ign"]
+        if first_ign.casefold() == row["current_ign"].casefold():
+            name_display = f"**{first_ign}**"
+        else:
+            name_display = f"**{first_ign}** → {row['current_ign']}"
+        lines.append(f"{name_display} — {row['guild'] or 'Unknown guild'}")
+
+    await interaction.response.send_message("\\n".join(lines), ephemeral=False)
 
 
 class DeleteConfirmView(discord.ui.View):

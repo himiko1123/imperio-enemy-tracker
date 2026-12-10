@@ -1,29 +1,32 @@
 # IMPERIO Enemy IGN Tracker
 
-A separate Discord bot for tracking enemy characters and their IGN changes.
+A lightweight Discord bot for tracking enemy IGNs, guilds, and name changes.
 
 ## Commands
 
-- `/enemy add` — anyone can add an enemy profile.
-- `/enemy update` — anyone can update profile details or record a new current IGN. The previous IGN remains searchable.
-- `/enemy search` — search current and previous IGNs.
-- `/enemy profile` — view profile and IGN history.
-- `/enemy list` — list active profiles, optionally filtered by guild.
-- `/enemy remove` — officers only; archives a profile without deleting its history.
+- `/enemy add ign guild` — add an enemy's current IGN and guild.
+- `/enemy rename old_ign new_ign [guild]` — record a new current IGN while retaining old names.
+- `/enemy search query` — search current and previous IGNs (private response).
+- `/enemy profile ign` — show current IGN, guild, and known IGN history (public response).
+- `/enemy list` — list recorded enemies (public response).
 
-All command replies are ephemeral.
+All members can use all commands.
 
-## Railway deployment
+## Global command registration and shared database
 
-Set these Railway variables:
+Commands are registered globally, so `/enemy` is available in every Discord server where the bot is invited. Global command updates can take some time to appear in Discord after the first deployment.
 
-- `DISCORD_TOKEN`: token for this separate Discord application.
-- `DISCORD_GUILD_ID`: your Discord server ID.
-- `ADMIN_ROLE_IDS`: comma-separated officer role IDs. Discord Administrator / Manage Server members are also authorized to archive.
+All servers use the same SQLite database on the Railway volume. Records added or renamed in one server are visible in every other server using this bot.
+
+## Railway variables
+
+- `DISCORD_TOKEN`: token for this Discord bot application.
 - `DB_PATH`: `/data/enemy_tracker.sqlite3`
 
-Attach a Railway Volume mounted at `/data`. Keep this service's volume separate from the War Bot volume.
+`DISCORD_GUILD_ID` is no longer needed and can be deleted from Railway Variables. `CHANNEL_ID` and `ADMIN_ROLE_IDS` are also not used.
+
+Attach the dedicated Railway Volume mounted at `/data`. Do not share the War Bot's volume.
 
 ## GitHub
 
-Upload the contents of this folder to the repository root. Do not upload a real `.env` file or bot token.
+Upload the contents of this folder to the root of your repository. Do not upload a real `.env` file or your bot token.

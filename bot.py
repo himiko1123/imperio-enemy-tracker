@@ -315,9 +315,12 @@ async def enemy_list(interaction: discord.Interaction):
             name_display = f"**{first_ign}**"
         else:
             name_display = f"**{first_ign}** → {row['current_ign']}"
-        lines.append(f"{name_display} — {row['guild'] or 'Unknown guild'}")
+        guild_name = row["guild"]
+        if not guild_name or guild_name.strip().casefold() == "none":
+            guild_name = "Unknown guild"
+        lines.append(f"{name_display} — {guild_name}")
 
-    await interaction.response.send_message("\\n".join(lines), ephemeral=False)
+    await interaction.response.send_message("\n".join(lines), ephemeral=False)
 
 
 class DeleteConfirmView(discord.ui.View):

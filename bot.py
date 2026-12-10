@@ -290,9 +290,14 @@ class EnemyTrackerBot(commands.Bot):
         self.tree.add_command(enemy_group)
         if GUILD_ID:
             guild = discord.Object(id=GUILD_ID)
-            await self.tree.sync(guild=guild)
+            # Copy globally registered commands into this specific guild before syncing.
+            # This makes /enemy appear immediately in the configured Discord server.
+            self.tree.copy_global_to(guild=guild)
+            synced = await self.tree.sync(guild=guild)
+            print(f"Synced {len(synced)} application command(s) to guild {GUILD_ID}")
         else:
-            await self.tree.sync()
+            synced = await self.tree.sync()
+            print(f"Synced {len(synced)} global application command(s)")
 
 
 intents = discord.Intents.default()

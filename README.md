@@ -7,8 +7,8 @@ Global Discord bot with one shared SQLite database across all servers.
 - `/enemy add ign guild` — everyone can add an enemy.
 - `/enemy rename old_ign new_ign [guild]` — everyone can record a name change. The old IGN stays in history. `old_ign` uses autocomplete.
 - `/enemy search query` — everyone can search (private response).
-- `/enemy profile ign` — everyone can view a public profile. IGN uses autocomplete.
-- `/enemy list` — everyone can view the public list.
+- `/enemy profile ign` — everyone can view a public profile with guild and complete IGN history. IGN uses autocomplete.
+- `/enemy list` — everyone can view the public list showing oldest/original IGN and current IGN, without guild.
 - `/enemy delete ign` — only members with a configured server role can permanently delete a profile and all its IGN history. Requires confirmation. IGN uses autocomplete.
 
 ## Railway variables

@@ -277,8 +277,11 @@ async def enemy_profile(interaction: discord.Interaction, ign: str):
             seen.add(key)
             names.append(row["ign"])
     embed = discord.Embed(title=profile["current_ign"], color=discord.Color.blurple())
-    embed.add_field(name="Guild", value=profile["guild"] or "Unknown", inline=False)
-    embed.add_field(name="Previous / known IGNs", value=" → ".join(names) or "None", inline=False)
+    guild_name = profile["guild"]
+    if not guild_name or guild_name.strip().casefold() == "none":
+        guild_name = "Unknown"
+    embed.add_field(name="Guild", value=guild_name, inline=False)
+    embed.add_field(name="Complete IGN History", value=" → ".join(names) or "None", inline=False)
     await interaction.response.send_message(embed=embed, ephemeral=False)
 
 
@@ -289,7 +292,6 @@ async def enemy_list(interaction: discord.Interaction):
             SELECT
                 e.id,
                 e.current_ign,
-                e.guild,
                 (
                     SELECT h.ign
                     FROM ign_history h
@@ -312,13 +314,10 @@ async def enemy_list(interaction: discord.Interaction):
     for row in rows:
         first_ign = row["oldest_ign"] or row["current_ign"]
         if first_ign.casefold() == row["current_ign"].casefold():
-            name_display = f"**{first_ign}**"
+            name_display = f"**{row['current_ign']}**"
         else:
-            name_display = f"**{first_ign}** → {row['current_ign']}"
-        guild_name = row["guild"]
-        if not guild_name or guild_name.strip().casefold() == "none":
-            guild_name = "Unknown guild"
-        lines.append(f"{name_display} — {guild_name}")
+            name_display = f"**{row['current_ign']}** ({first_ign})"
+        lines.append(name_display)
 
     await interaction.response.send_message("\n".join(lines), ephemeral=False)
 

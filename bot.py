@@ -7,7 +7,6 @@ from discord import app_commands
 from discord.ext import commands
 
 TOKEN = os.getenv("DISCORD_TOKEN")
-GUILD_ID = int(os.getenv("DISCORD_GUILD_ID", "0") or 0)
 DB_PATH = os.getenv("DB_PATH", "/data/enemy_tracker.sqlite3")
 
 
@@ -24,7 +23,6 @@ def db_connect():
 
 def init_db():
     with db_connect() as db:
-        # The extra columns keep this compatible with the earlier tracker database.
         db.execute("""
             CREATE TABLE IF NOT EXISTS enemies (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -167,7 +165,6 @@ async def enemy_rename(
                     VALUES (?, ?, ?, ?)
                 """, (profile["id"], new_ign, user_id, now))
             except sqlite3.IntegrityError:
-                # If the name is already in this enemy's history, it can become current again.
                 history_owner = db.execute(
                     "SELECT enemy_id FROM ign_history WHERE ign = ? COLLATE NOCASE",
                     (new_ign,)
@@ -248,14 +245,10 @@ async def enemy_profile(interaction: discord.Interaction, ign: str):
         history = history_for(db, profile["id"])
 
     names = [row["ign"] for row in history]
-    # Remove duplicate spellings while preserving the order of the recorded history.
     seen = set()
     names = [name for name in names if not (name.casefold() in seen or seen.add(name.casefold()))]
 
-    embed = discord.Embed(
-        title=profile["current_ign"],
-        color=discord.Color.blurple()
-    )
+    embed = discord.Embed(title=profile["current_ign"], color=discord.Color.blurple())
     embed.add_field(name="Guild", value=profile["guild"] or "Unknown", inline=False)
     embed.add_field(name="Previous / known IGNs", value=" → ".join(names) or "None", inline=False)
     await interaction.response.send_message(embed=embed, ephemeral=False)
@@ -274,7 +267,7 @@ async def enemy_list(interaction: discord.Interaction):
     if not rows:
         return await interaction.response.send_message(
             "No enemy records yet. Use `/enemy add` to add the first one.",
-            ephemeral=True
+            ephemeral=False
         )
 
     lines = [
@@ -288,16 +281,10 @@ class EnemyTrackerBot(commands.Bot):
     async def setup_hook(self):
         init_db()
         self.tree.add_command(enemy_group)
-        if GUILD_ID:
-            guild = discord.Object(id=GUILD_ID)
-            # Copy globally registered commands into this specific guild before syncing.
-            # This makes /enemy appear immediately in the configured Discord server.
-            self.tree.copy_global_to(guild=guild)
-            synced = await self.tree.sync(guild=guild)
-            print(f"Synced {len(synced)} application command(s) to guild {GUILD_ID}")
-        else:
-            synced = await self.tree.sync()
-            print(f"Synced {len(synced)} global application command(s)")
+
+        # Register commands globally so the bot works in every server it joins.
+        synced = await self.tree.sync()
+        print(f"Synced {len(synced)} global application command(s)")
 
 
 intents = discord.Intents.default()

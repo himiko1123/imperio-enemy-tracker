@@ -112,43 +112,73 @@ enemy_group = app_commands.Group(
 )
 
 
-@enemy_group.command(name="add", description="Add an enemy's current IGN and guild")
-@app_commands.describe(ign="Enemy's current in-game name", guild="Enemy's guild")
-async def enemy_add(interaction: discord.Interaction, ign: str, guild: str):
-    ign = ign.strip()
-    guild = guild.strip()
-    if not ign or not guild:
+@enemy_group.command(name="add", description="Add one or multiple enemy IGNs")
+@app_commands.describe(
+    igns="One or multiple IGNs, separated by commas or new lines",
+    guild="Optional guild name for all entries"
+)
+async def enemy_add(
+    interaction: discord.Interaction,
+    igns: str,
+    guild: str = ""
+):
+    # Accept comma-separated or newline-separated IGN entries.
+    raw_names = igns.replace("\r", "\n").replace(",", "\n").split("\n")
+    names = []
+    seen_input = set()
+    for item in raw_names:
+        name = item.strip()
+        if not name:
+            continue
+        key = name.casefold()
+        if key not in seen_input:
+            seen_input.add(key)
+            names.append(name)
+
+    if not names:
         return await interaction.response.send_message(
-            "Please provide both an IGN and a guild.", ephemeral=True
+            "Please enter at least one IGN.", ephemeral=True
         )
 
+    guild = guild.strip()
     user_id = str(interaction.user.id)
     now = timestamp()
-    try:
-        with db_connect() as db:
+    added = []
+    skipped = []
+
+    with db_connect() as db:
+        for ign in names:
             existing = find_enemy(db, ign)
             if existing:
-                return await interaction.response.send_message(
-                    f"`{ign}` is already recorded under **{existing['current_ign']}** "
-                    f"(Guild: {existing['guild'] or 'Unknown'}).",
-                    ephemeral=True
-                )
-            cursor = db.execute("""
-                INSERT INTO enemies
-                    (current_ign, guild, created_by, created_at, updated_by, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-            """, (ign, guild, user_id, now, user_id, now))
-            db.execute("""
-                INSERT INTO ign_history (enemy_id, ign, added_by, added_at)
-                VALUES (?, ?, ?, ?)
-            """, (cursor.lastrowid, ign, user_id, now))
-        await interaction.response.send_message(
-            f"Added **{ign}** (Guild: **{guild}**).", ephemeral=True
+                skipped.append(f"{ign} (already linked to {existing['current_ign']})")
+                continue
+
+            try:
+                cursor = db.execute("""
+                    INSERT INTO enemies
+                        (current_ign, guild, created_by, created_at, updated_by, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """, (ign, guild, user_id, now, user_id, now))
+                db.execute("""
+                    INSERT INTO ign_history (enemy_id, ign, added_by, added_at)
+                    VALUES (?, ?, ?, ?)
+                """, (cursor.lastrowid, ign, user_id, now))
+                added.append(ign)
+            except sqlite3.IntegrityError:
+                skipped.append(f"{ign} (already exists)")
+
+    response_lines = [f"**Added {len(added)} enemy record(s).**"]
+    if added:
+        response_lines.append("Added: " + ", ".join(f"`{name}`" for name in added))
+    if skipped:
+        response_lines.append(
+            f"Skipped {len(skipped)} duplicate/existing name(s): "
+            + ", ".join(f"`{item}`" for item in skipped)
         )
-    except sqlite3.IntegrityError:
-        await interaction.response.send_message(
-            "That IGN is already recorded. Search for it first.", ephemeral=True
-        )
+    if guild:
+        response_lines.append(f"Guild applied to new entries: **{guild}**")
+
+    await interaction.response.send_message("\n".join(response_lines), ephemeral=True)
 
 
 @enemy_group.command(name="rename", description="Record an enemy's new IGN and keep the old IGN")

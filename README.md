@@ -4,7 +4,7 @@ Global Discord bot with one shared SQLite database across all servers.
 
 ## Commands
 
-- `/enemy add ign guild` — everyone can add an enemy.
+- `/enemy add igns [guild]` — everyone can add one or multiple enemies. Separate names with commas or new lines; guild is optional and applies to all new entries.
 - `/enemy rename old_ign new_ign [guild]` — everyone can record a name change. The old IGN stays in history. `old_ign` uses autocomplete.
 - `/enemy search query` — everyone can search (private response).
 - `/enemy profile ign` — everyone can view a public profile with guild and complete IGN history. IGN uses autocomplete.
